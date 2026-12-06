@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE everyday tool: a working catalogue you search, fill in and copy from
+   IDEA a transit board: each category is a coloured line, each prompt a stop on it
+   PICTURE the live prompt itself, its blanks lit as chips that fill as you type
+   COLOUR deep green #00463c board, white page, lime-white #e6f5c8, coral #ff6f59 for blanks
+   TYPE Inter Tight 700 for titles, Inter for text, JetBrains Mono for the prompt
+   LAYOUT green board with search and lines on top; below, stops list left, prompt sheet right; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1512);--ink:light-dark(#0e1a17,#e8f0ec);--mute:light-dark(#4e5f59,#9fb3ab);--rule:light-dark(#dfe7e3,#22332d);--panel:light-dark(#f4f8f6,#111f1a);--board:#00463c;--board2:#003a32;--lime:#e6f5c8;--coral:#ff6f59;--chip:light-dark(#fff0ec,#3a1d17);--chipink:light-dark(#b3321e,#ffb4a6);--fill:light-dark(#e6f5c8,#1e3a22);--fillink:light-dark(#1f4d12,#cdeeb0)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+button,input,textarea{font:inherit;color:inherit}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.board{background:var(--board);color:#fff;padding-top:14px}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;padding-bottom:clamp(20px,3vw,40px)}
+.brand{display:flex;align-items:center;gap:10px;font:700 18px "Inter Tight",sans-serif;text-decoration:none;margin-right:auto}
+.brand svg{flex:none}
+.nav a.l{color:var(--lime);text-decoration:none;font-weight:500;padding:10px 0}
+.nav a.l:hover{text-decoration:underline}
+.head{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 48px;align-items:end}
+.head h1{font-size:clamp(32px,4.6vw,52px);text-wrap:balance}
+.head p{margin:12px 0 0;color:var(--lime);max-width:60ch}
+.search{position:relative}
+.search label{display:block;font-weight:600;margin-bottom:6px;color:var(--lime)}
+.search input{width:100%;height:52px;border-radius:10px;border:2px solid transparent;background:#fff;color:#0e1a17;padding:0 16px 0 46px;font-size:17px}
+.search input:focus{outline:none;border-color:var(--coral)}
+.search svg{position:absolute;left:15px;bottom:15px;pointer-events:none}
+.lines{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.line{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(230,245,200,.35);background:transparent;color:#fff;cursor:pointer;font-weight:500}
+.line i{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--board)}
+.line b{font-weight:600;color:var(--lime);font-variant-numeric:tabular-nums}
+.line[aria-pressed=true]{background:var(--lime);color:#0e1a17;border-color:var(--lime)}
+.line[aria-pressed=true] b{color:#00463c}
+.line:focus-visible,.btn:focus-visible,.stop:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 40px;align-items:start}
+.stops{position:sticky;top:0;max-height:100svh;overflow:auto;padding:24px 4px 24px 0}
+.count{font-size:14px;color:var(--mute);margin:0 0 10px}
+.group h3{font-size:15px;display:flex;align-items:center;gap:8px;margin:18px 0 6px}
+.group h3 i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.group ol{list-style:none;margin:0;padding:0 0 0 4px;border-left:4px solid var(--c);margin-left:3px}
+.stop{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 10px 9px 16px;border-radius:0 8px 8px 0;cursor:pointer;position:relative;line-height:1.3}
+.stop::before{content:"";position:absolute;left:-10px;top:15px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:3px solid var(--c)}
+.stop:hover{background:var(--panel)}
+.stop[aria-current=true]{background:var(--panel);font-weight:600}
+.stop[aria-current=true]::before{background:var(--c)}
+.stop small{display:block;color:var(--mute);font-size:13px;font-weight:400;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{color:var(--mute);padding:16px 0}
+.sheet{padding:28px 0 40px}
+.crumb{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);font-weight:500}
+.crumb i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.sheet h2{font-size:clamp(30px,3.6vw,44px);margin:8px 0 12px;text-wrap:balance}
+.lede{font-size:17px;max-width:70ch;margin:0}
+.usage{color:var(--mute);max-width:70ch;margin:10px 0 0}
+.work{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:24px;margin-top:26px;align-items:start}
+.fields{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px}
+.fields h3,.out h3{font-size:18px;margin-bottom:4px}
+.fields .hint{font-size:14px;color:var(--mute);margin:0 0 12px}
+.f{margin-bottom:12px}
+.f label{display:block;font-size:14px;font-weight:600;margin-bottom:4px;line-height:1.3}
+.f input,.f textarea{width:100%;font-size:16px;border:1.5px solid var(--rule);background:var(--bg);border-radius:8px;padding:9px 10px;min-height:44px}
+.f textarea{resize:vertical;min-height:72px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px}
+.f input:focus,.f textarea:focus{outline:none;border-color:var(--coral)}
+.f.done label::after{content:" ✓";color:#2f9e44}
+.out{position:sticky;top:12px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.bar h3{margin:0 auto 0 0}
+.meter{height:6px;border-radius:3px;background:var(--rule);overflow:hidden;margin:0 0 12px}
+.meter span{display:block;height:100%;background:var(--coral);transition:width .25s}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--rule);background:var(--bg);cursor:pointer;font-weight:600;font-size:15px}
+.btn.go{background:var(--board);border-color:var(--board);color:#fff}
+.btn:hover{border-color:var(--ink)}
+.status{font-size:14px;color:var(--mute);min-height:1.4em;margin:0 0 8px}
+pre.prompt{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 "JetBrains Mono",ui-monospace,monospace;background:var(--panel);border:1px solid var(--rule);border-left:6px solid var(--c);border-radius:12px;padding:18px;max-height:78svh;overflow:auto}
+.ph{background:var(--chip);color:var(--chipink);border-radius:4px;padding:0 3px;cursor:pointer;font-weight:500}
+.ph.on{background:var(--fill);color:var(--fillink)}
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px 32px;margin-top:34px;border-top:1px solid var(--rule);padding-top:24px}
+.more h3{font-size:18px;margin-bottom:8px}
+.more ul{margin:0;padding-left:18px}
+.more li{margin-bottom:8px}
+.more li b{font-weight:600}
+.rel{background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;color:inherit;text-align:left}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{border:1px solid var(--rule);border-radius:999px;padding:4px 10px;font-size:13px;background:none;cursor:pointer;min-height:32px}
+.tag:hover{border-color:var(--ink)}
+.src{margin-top:24px;font-size:15px}
+.add{width:100%;margin-bottom:14px}
+.nav button.l{background:none;border:0;color:var(--lime);font-weight:500;padding:10px 0;cursor:pointer}
+.nav button.l:hover{text-decoration:underline}
+.np{display:grid;gap:14px;max-width:760px;margin-top:20px}
+.np .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:14px}
+.np label{display:block;font-size:15px;font-weight:600;margin-bottom:4px}
+.np label span{font-weight:400;color:var(--mute)}
+.np input,.np select,.np textarea{width:100%;font-size:16px;border:1.5px solid var(--rule);background:var(--bg);border-radius:8px;padding:10px 12px;min-height:46px}
+.np textarea{resize:vertical}
+.np #np-prompt{min-height:260px;font:14px/1.6 "JetBrains Mono",ui-monospace,monospace}
+.np input:focus,.np select:focus,.np textarea:focus{outline:none;border-color:var(--coral)}
+.np .hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.np .err{color:var(--chipink);font-weight:600;min-height:1.4em;margin:0}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn.danger{border-color:#e03131;color:#e03131}
+.mine{display:inline-block;margin-left:6px;font-size:12px;font-weight:600;color:var(--fillink);background:var(--fill);border-radius:999px;padding:1px 8px;vertical-align:2px}
+@media(max-width:600px){.np .row{grid-template-columns:minmax(0,1fr)}}
+.how{background:var(--lime);color:#0e1a17}
+.how h2{font-size:clamp(26px,3vw,36px);margin-bottom:20px}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;list-style:none;margin:0;padding:0}
+.steps li{border-top:4px solid #00463c;padding-top:12px}
+.steps b{display:block;font:700 19px "Inter Tight",sans-serif;margin-bottom:4px}
+.foot{background:var(--board2);color:#dfeee6;font-size:15px}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:12px 40px;justify-content:space-between}
+.foot p{margin:0;max-width:62ch}
+.foot a{color:var(--lime)}
+@media(max-width:1100px){.work{grid-template-columns:minmax(0,1fr)}.out{position:static}}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.stops{position:static;max-height:none;overflow:visible;padding-bottom:0}.head{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}.sheet{border-top:1px solid var(--rule)}.stop small{display:none}.stop::before{top:13px}}
+@media(prefers-reduced-motion:reduce){.meter span{transition:none}}
+</style>
+</head>
+<body>
+<header class="board band" id="top">
+  <div class="wrap">
+    <nav class="nav" aria-label="Site">
+      <a class="brand" href="#top"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#e6f5c8"/><path d="M6 10h16M6 18h16" stroke="#00463c" stroke-width="3" stroke-linecap="round"/><circle cx="11" cy="10" r="3" fill="#ff6f59"/><circle cx="18" cy="18" r="3" fill="#ff6f59"/></svg>Prompt Library</a>
+      <a class="l" href="#browse">Browse</a>
+      <button class="l" type="button" data-add>Add a prompt</button>
+      <a class="l" href="#how">How it works</a>
+      <a class="l" href="https://github.com/xixu-me/prompt-library">Source on GitHub</a>
+    </nav>
+    <div class="head">
+      <div>
+        <h1><span id="total">756</span> prompts, ready to fill in and copy</h1>
+        <p>Pick a prompt, type your details into its blanks, and copy the finished text into ChatGPT, Claude, Gemini or any other assistant.</p>
+      </div>
+      <div class="search">
+        <label for="q">Search prompts, tags or wording</label>
+        <input id="q" type="search" placeholder="Try “meeting”, “seo” or “tests”" autocomplete="off">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="#4e5f59" stroke-width="2.2"/><path d="M13 13l5 5" stroke="#4e5f59" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </div>
+    </div>
+    <div class="lines" id="lines" role="group" aria-label="Categories"></div>
+  </div>
+</header>
+
+<main class="band" id="browse" style="padding-top:0">
+  <div class="wrap main">
+    <aside class="stops" aria-label="Prompts">
+      <button class="btn go add" type="button" data-add>Add a prompt</button>
+      <p class="count" id="count">Loading prompts…</p>
+      <div id="list"></div>
+    </aside>
+    <article class="sheet" id="sheet" aria-live="polite"><p class="empty">Loading prompts…</p></article>
+  </div>
+</main>
+
+<section class="how band" id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><b>Find a prompt</b>Search by task or tag, or pick a category line. Each prompt has its own link you can bookmark or send.</li>
+      <li><b>Fill the blanks</b>Every bracketed placeholder becomes a field. Blanks glow coral until you fill them, then turn green. Your answers stay in this browser.</li>
+      <li><b>Copy and paste</b>Copy the finished prompt into any AI assistant. Blanks you skip stay in brackets so the assistant knows to ask.</li>
+      <li><b>Add your own</b>Use Add a prompt to save prompts you write. Put anything to fill in inside [square brackets] and it becomes a blank. Your prompts are kept in this browser only.</li>
+    </ol>
+  </div>
+</section>
+
+<footer class="foot band">
+  <div class="wrap">
+    <p>Prompts by Xi Xu from <a href="https://github.com/xixu-me/prompt-library">xixu-me/prompt-library</a> (MIT License). The rest come from openly licensed collections, including <a href="https://github.com/f/awesome-chatgpt-prompts">awesome-chatgpt-prompts</a> (CC0), <a href="https://github.com/danielmiessler/fabric">Fabric</a> (MIT) and Daniel Rosehill's <a href="https://huggingface.co/datasets/danielrosehill/System-Prompt-Library">System-Prompt-Library</a> (CC BY 4.0), adapted with fill-in blanks. Each prompt names its source and license.</p>
+    <p><a href="#top">Back to top</a></p>
+  </div>
+</footer>
+
+<script>
+{
+const CATS = {
+  development: {name: "Development", c: "#3b82f6"},
+  writing: {name: "Writing", c: "#f97316"},
+  business: {name: "Business", c: "#8b5cf6"},
+  analysis: {name: "Analysis", c: "#14b8a6"},
+  creative: {name: "Creative", c: "#ec4899"},
+  education: {name: "Education", c: "#22c55e"},
+  productivity: {name: "Productivity", c: "#eab308"},
+  mine: {name: "My prompts", c: "#84cc16"}
+};
+const REPO = "https://github.com/xixu-me/prompt-library/blob/main/";
+const PH = /\[(?!\d+\])([^\[\]\n"{}]{2,160})\](?!\()/g;
+const PAGE = 60;
+let limit = PAGE, timer = 0;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[ch]);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+let all = [], base = [], mine = [], cat = "", query = "", cur = null, vals = {}, editing = null;
+function merge() {
+  const m = store.get("pl:mine");
+  mine = Array.isArray(m) ? m.filter(p => p && p.id && typeof p.prompt === "string") : [];
+  all = [...base, ...mine];
+  index();
+}
+function saveMine() { store.set("pl:mine", mine); all = [...base, ...mine]; index(); }
+function index() {
+  for (const p of all) p._s = [p.title, p.desc, p.usage, p.example || "", (p.tags || []).join(" "), p.prompt, (CATS[p.cat] || CATS.mine).name].join(" ").toLowerCase();
+  $("#total").textContent = all.length.toLocaleString();
+}
+
+function label(k) {
+  if (/^[A-Z0-9_ /',-]+$/.test(k) && /[A-Z]/.test(k)) {
+    const t = k.replace(/_/g, " ").replace(/\s*\/\s*/g, " / ").toLowerCase().trim();
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  return k;
+}
+const multi = k => /paste|code|data|notes|transcript|list all|schedule|content|describe|provide/i.test(k);
+const keys = p => [...new Set([...p.prompt.matchAll(PH)].map(m => m[1]))];
+
+function filtered() {
+  const q = query.trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  return all.filter(p => (!cat || p.cat === cat) && words.every(w => p._s.includes(w)));
+}
+
+function renderLines() {
+  const n = c => all.filter(p => !c || p.cat === c).length.toLocaleString();
+  $("#lines").innerHTML = `<button class="line" data-c="" aria-pressed="${!cat}">All <b>${n("")}</b></button>` +
+    Object.entries(CATS).map(([k, v]) => `<button class="line" style="--c:${v.c}" data-c="${k}" aria-pressed="${cat === k}"><i></i>${v.name} <b>${n(k)}</b></button>`).join("");
+}
+
+function renderList() {
+  const items = filtered();
+  $("#count").textContent = items.length === all.length ? `${all.length.toLocaleString()} prompts${mine.length ? `, ${mine.length} of them yours` : ""}` : `${items.length.toLocaleString()} of ${all.length.toLocaleString()} prompts match`;
+  if (!items.length) { $("#list").innerHTML = `<p class="empty">No prompt matches “${esc(query)}”. Try a shorter word or pick All.</p>`; return; }
+  const shown = items.slice(0, limit), left = items.length - shown.length;
+  $("#list").innerHTML = Object.entries(CATS).map(([k, v]) => {
+    const g = shown.filter(p => p.cat === k);
+    if (!g.length) return "";
+    return `<div class="group" style="--c:${v.c}"><h3><i></i>${v.name}</h3><ol>` +
+      g.map(p => `<li><button class="stop" data-id="${esc(p.id)}" aria-current="${cur && cur.id === p.id}">${esc(p.title)}${p.mine ? `<span class="mine">Yours</span>` : ""}<small>${esc(p.desc)}</small></button></li>`).join("") +
+      `</ol></div>`;
+  }).join("") + (left > 0 ? `<button type="button" class="btn" id="more" style="width:100%;margin-top:16px">Show ${Math.min(PAGE, left)} more (${left.toLocaleString()} left)</button>` : "");
+}
+
+function fillText(p, mark) {
+  let out = "", last = 0;
+  for (const m of p.prompt.matchAll(PH)) {
+    out += mark ? esc(p.prompt.slice(last, m.index)) : p.prompt.slice(last, m.index);
+    const v = (vals[m[1]] || "").trim();
+    if (mark) out += `<span class="ph${v ? " on" : ""}" data-k="${esc(m[1])}" title="${esc(label(m[1]))}">${esc(v || m[0])}</span>`;
+    else out += v || m[0];
+    last = m.index + m[0].length;
+  }
+  return out + (mark ? esc(p.prompt.slice(last)) : p.prompt.slice(last));
+}
+
+function findRelated(r) {
+  const fileM = r.match(/`?([a-z0-9-]+)\.md`?/);
+  const name = r.replace(/`[^`]*`/, "").split(" - ")[0].trim().toLowerCase();
+  const head = r.split(" - ")[0].replace(/`/g, "").trim().toLowerCase();
+  return all.find(p => (fileM && p.id === fileM[1]) || p.title.toLowerCase().startsWith(head) || p.id.replace(/-/g, " ") === head || (name && p.title.toLowerCase() === name));
+}
+
+function richItem(s) {
+  const t = s.replace(/\*\*/g, "");
+  const i = t.indexOf(": ");
+  return i > 0 && i < 50 ? `<b>${esc(t.slice(0, i))}:</b> ${esc(t.slice(i + 2))}` : esc(t).replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+
+function renderSheet() {
+  const p = cur;
+  if (!p) return;
+  const c = CATS[p.cat];
+  vals = store.get("pl:" + p.id) || {};
+  const ks = keys(p);
+  $("#sheet").style.setProperty("--c", c.c);
+  $("#sheet").innerHTML = `
+    <div class="crumb"><i></i>${c.name}</div>
+    <h2>${esc(p.title)}</h2>
+    ${p.desc ? `<p class="lede">${esc(p.desc)}</p>` : ""}
+    ${p.usage ? `<p class="usage"><b>When to use it:</b> ${esc(p.usage)}</p>` : ""}
+    ${p.example ? `<p class="usage"><b>Example to try:</b> ${esc(p.example)}</p>` : ""}
+    ${p.mine ? `<div class="acts" id="acts" style="margin-top:14px"><button type="button" class="btn" id="edit">Edit this prompt</button><button type="button" class="btn danger" id="del">Delete</button></div>` : ""}
+    <div class="work">
+      <form class="fields" id="fields" autocomplete="off">
+        <h3>Fill in the blanks</h3>
+        <p class="hint">${ks.length ? `${ks.length} blank${ks.length > 1 ? "s" : ""}. Skip any that don’t apply.` : "This prompt has no blanks. Copy it as it is."}</p>
+        ${ks.map((k, i) => {
+          const id = `f-${p.id}-${i}`, v = vals[k] || "";
+          const ctl = multi(k) ? `<textarea id="${id}" data-k="${esc(k)}" rows="3">${esc(v)}</textarea>` : `<input id="${id}" data-k="${esc(k)}" value="${esc(v)}">`;
+          return `<div class="f${v.trim() ? " done" : ""}"><label for="${id}">${esc(label(k))}</label>${ctl}</div>`;
+        }).join("")}
+        ${ks.length ? `<button type="button" class="btn" id="reset">Clear my answers</button>` : ""}
+      </form>
+      <div class="out">
+        <div class="bar"><h3>Your prompt</h3><button type="button" class="btn go" id="copy">Copy prompt</button><button type="button" class="btn" id="copyraw">Copy blank template</button></div>
+        <div class="meter" aria-hidden="true"><span id="meter"></span></div>
+        <p class="status" id="status" role="status"></p>
+        <pre class="prompt" id="out"></pre>
+      </div>
+    </div>
+    <div class="more">
+      ${p.variations.length ? `<div><h3>Variations</h3><ul>${p.variations.map(v => `<li>${richItem(v)}</li>`).join("")}</ul></div>` : ""}
+      ${p.tips.length ? `<div><h3>Tips</h3><ul>${p.tips.map(t => `<li>${richItem(t)}</li>`).join("")}</ul></div>` : ""}
+      ${p.related.length ? `<div><h3>Works well with</h3><ul>${p.related.map(r => { const m = findRelated(r); const rest = r.split(" - ").slice(1).join(" - "); return `<li>${m ? `<button class="rel" data-id="${esc(m.id)}">${esc(m.title)}</button>` : esc(r.split(" - ")[0].replace(/`/g, ""))}${rest ? ": " + esc(rest.replace(/^For /, "for ")) : ""}</li>`; }).join("")}</ul></div>` : ""}
+      ${p.tags.length ? `<div><h3>Tags</h3><div class="tags">${p.tags.map(t => `<button class="tag" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div></div>` : ""}
+    </div>
+    ${p.mine ? `<p class="src">You added this prompt. It is saved in this browser only.</p>` : p.source ? `<p class="src">From <a href="${esc(p.source.url)}">${esc(p.source.name)}</a>${p.source.by ? `, by ${esc(p.source.by)}` : ""}. ${esc(p.source.license || "Public domain (CC0)")}, adapted with fill-in blanks.</p>` : `<p class="src">See worked example input and output in the <a href="${REPO + encodeURI(p.path)}">full ${esc(p.path)} file on GitHub</a>.</p>`}`;
+  update();
+}
+
+function renderForm(p) {
+  editing = p || null;
+  const v = p || {title: "", cat: "mine", desc: "", usage: "", prompt: "", tags: []};
+  $("#sheet").style.setProperty("--c", CATS.mine.c);
+  $("#sheet").innerHTML = `
+    <div class="crumb"><i></i>My prompts</div>
+    <h2>${p ? "Edit your prompt" : "Add a prompt"}</h2>
+    <p class="lede">Write or paste a prompt. Anything inside [square brackets] becomes a blank to fill in, like [TOPIC] or [paste your notes here].</p>
+    <form class="np" id="np" novalidate>
+      <div class="row">
+        <div><label for="np-title">Title</label><input id="np-title" maxlength="80" value="${esc(v.title)}" placeholder="Weekly status update"></div>
+        <div><label for="np-cat">Category</label><select id="np-cat">${Object.entries(CATS).map(([k, c]) => `<option value="${k}"${v.cat === k ? " selected" : ""}>${c.name}</option>`).join("")}</select></div>
+      </div>
+      <div><label for="np-desc">What it does <span>(optional)</span></label><input id="np-desc" maxlength="240" value="${esc(v.desc)}" placeholder="Turns rough notes into a short update for my manager"></div>
+      <div><label for="np-prompt">Prompt</label><textarea id="np-prompt" placeholder="Write a weekly status update for [AUDIENCE] from these notes:&#10;&#10;[PASTE YOUR NOTES]&#10;&#10;Keep it under 150 words, lead with wins, then blockers.">${esc(v.prompt)}</textarea><p class="hint" id="np-count"></p></div>
+      <div><label for="np-tags">Tags <span>(optional, separated by commas)</span></label><input id="np-tags" value="${esc(v.tags.join(", "))}" placeholder="status, reporting"></div>
+      <p class="err" id="np-err" role="alert"></p>
+      <div class="acts"><button type="submit" class="btn go">${p ? "Save changes" : "Add to my library"}</button><button type="button" class="btn" id="np-cancel">Cancel</button></div>
+    </form>`;
+  countBlanks();
+  $("#np-title").focus();
+}
+
+function countBlanks() {
+  const t = $("#np-prompt").value;
+  const n = new Set([...t.matchAll(PH)].map(m => m[1])).size;
+  $("#np-count").textContent = n ? `${n} blank${n > 1 ? "s" : ""} found: ${[...new Set([...t.matchAll(PH)].map(m => m[0]))].slice(0, 6).join(", ")}${n > 6 ? " …" : ""}` : "No blanks yet. Add [square brackets] around anything to fill in.";
+}
+
+function savePrompt() {
+  const title = $("#np-title").value.trim(), prompt = $("#np-prompt").value.trim();
+  if (!title || !prompt) { $("#np-err").textContent = !title ? "Give your prompt a title." : "The prompt text is empty."; (!title ? $("#np-title") : $("#np-prompt")).focus(); return; }
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "prompt";
+  const p = {
+    id: editing ? editing.id : `my-${slug}-${Date.now().toString(36)}`,
+    cat: $("#np-cat").value in CATS ? $("#np-cat").value : "mine",
+    title, desc: $("#np-desc").value.trim(), usage: editing ? editing.usage || "" : "", prompt,
+    variations: [], tips: [], related: [],
+    tags: $("#np-tags").value.split(",").map(s => s.trim()).filter(Boolean).slice(0, 12),
+    mine: true
+  };
+  if (editing) mine = mine.map(x => x.id === p.id ? p : x); else mine.push(p);
+  saveMine();
+  const was = editing;
+  editing = null;
+  cat = ""; query = ""; $("#q").value = "";
+  renderLines(); renderList(); select(p.id, true);
+  $("#status").textContent = was ? "Saved your changes." : "Added to your library.";
+}
+
+function update() {
+  const ks = keys(cur);
+  const done = ks.filter(k => (vals[k] || "").trim()).length;
+  $("#out").innerHTML = fillText(cur, true);
+  $("#meter").style.width = ks.length ? (done / ks.length * 100) + "%" : "100%";
+  $("#status").textContent = ks.length ? `${done} of ${ks.length} blanks filled` : "Ready to copy";
+}
+
+function select(id, scroll) {
+  const p = all.find(x => x.id === id) || all[0];
+  cur = p; editing = null;
+  renderSheet();
+  for (const b of document.querySelectorAll(".stop")) b.setAttribute("aria-current", b.dataset.id === p.id);
+  if (location.hash.slice(1) !== p.id) history.replaceState(null, "", "#" + p.id);
+  if (scroll) $("#sheet").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
+}
+
+async function copy(text, okMsg) {
+  const st = $("#status");
+  try { await navigator.clipboard.writeText(text); st.textContent = okMsg; }
+  catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e2) {}
+    ta.remove();
+    st.textContent = ok ? okMsg : "Copy was blocked here. Select the prompt text and copy it yourself.";
+  }
+}
+
+$("#lines").addEventListener("click", e => {
+  const b = e.target.closest(".line");
+  if (!b) return;
+  cat = b.dataset.c; limit = PAGE; renderLines(); renderList();
+});
+$("#q").addEventListener("input", e => { query = e.target.value; clearTimeout(timer); timer = setTimeout(() => { limit = PAGE; renderList(); }, all.length > 500 ? 150 : 0); });
+$("#list").addEventListener("click", e => {
+  if (e.target.id === "more") { limit += PAGE; renderList(); return; }
+  const b = e.target.closest(".stop");
+  if (b) select(b.dataset.id, matchMedia("(max-width: 900px)").matches);
+});
+$("#sheet").addEventListener("input", e => {
+  const k = e.target.dataset.k;
+  if (k === undefined) return;
+  vals[k] = e.target.value;
+  e.target.parentElement.classList.toggle("done", !!e.target.value.trim());
+  store.set("pl:" + cur.id, vals);
+  update();
+});
+$("#sheet").addEventListener("click", e => {
+  const t = e.target;
+  if (t.id === "copy") { const left = keys(cur).filter(k => !(vals[k] || "").trim()).length; copy(fillText(cur, false), left ? `Copied. ${left} blank${left > 1 ? "s" : ""} left in brackets.` : "Copied the finished prompt."); }
+  else if (t.id === "copyraw") copy(cur.prompt, "Copied the blank template.");
+  else if (t.id === "reset") { vals = {}; store.set("pl:" + cur.id, {}); renderSheet(); $("#status").textContent = "Answers cleared."; }
+  else if (t.closest(".ph")) {
+    const k = t.closest(".ph").dataset.k;
+    const f = [...document.querySelectorAll("#fields [data-k]")].find(x => x.dataset.k === k);
+    if (f) { f.focus(); f.scrollIntoView({block: "center"}); }
+  }
+  else if (t.closest(".rel")) select(t.closest(".rel").dataset.id, true);
+  else if (t.closest(".tag")) { query = t.closest(".tag").dataset.t; $("#q").value = query; cat = ""; renderLines(); renderList(); $("#browse").scrollIntoView(); }
+});
+for (const b of document.querySelectorAll("[data-add]")) b.addEventListener("click", () => {
+  renderForm(null);
+  for (const s of document.querySelectorAll(".stop")) s.setAttribute("aria-current", "false");
+  $("#sheet").scrollIntoView({block: "start"});
+  $("#np-title").focus({preventScroll: true});
+});
+$("#sheet").addEventListener("submit", e => { e.preventDefault(); savePrompt(); });
+$("#sheet").addEventListener("input", e => {
+  if (e.target.id === "np-prompt") countBlanks();
+  if (e.target.closest("#np")) $("#np-err").textContent = "";
+});
+$("#sheet").addEventListener("click", e => {
+  const id = e.target.id;
+  if (id === "np-cancel") select(editing ? editing.id : (cur ? cur.id : "code-review"), false);
+  else if (id === "edit") renderForm(cur);
+  else if (id === "del") $("#acts").innerHTML = `<span>Delete “${esc(cur.title)}” and your answers to it? This can’t be undone.</span><button type="button" class="btn danger" id="del-yes">Yes, delete it</button><button type="button" class="btn" id="del-no">Keep it</button>`;
+  else if (id === "del-no") renderSheet();
+  else if (id === "del-yes") {
+    const gone = cur.title;
+    mine = mine.filter(x => x.id !== cur.id);
+    try { localStorage.removeItem("pl:" + cur.id); } catch (err) {}
+    saveMine();
+    if (cat === "mine" && !mine.length) cat = "";
+    renderLines(); renderList(); select("code-review", false);
+    $("#status").textContent = `Deleted “${gone}”.`;
+  }
+});
+window.addEventListener("hashchange", () => { const id = location.hash.slice(1); if (all.some(p => p.id === id) && (!cur || cur.id !== id)) select(id, true); });
+
+async function load() {
+  const r = await fetch("prompts.json");
+  if (!r.ok) throw new Error(r.status);
+  if (!r.body || !window.TextDecoder) return r.json();
+  const rd = r.body.getReader(), parts = [];
+  let got = 0;
+  for (;;) {
+    const {done, value} = await rd.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    if (got > 300000) $("#count").textContent = `Loading prompts… ${(got / 1048576).toFixed(1)} MB`;
+  }
+  const buf = new Uint8Array(got);
+  let at = 0;
+  for (const p of parts) { buf.set(p, at); at += p.length; }
+  return JSON.parse(new TextDecoder().decode(buf));
+}
+load().then(d => {
+  base = d; merge();
+  renderLines(); renderList();
+  const id = location.hash.slice(1);
+  select(all.some(p => p.id === id) ? id : "code-review", false);
+}).catch(() => {
+  $("#count").textContent = "";
+  $("#sheet").innerHTML = `<p class="empty">The prompt list didn’t load. Reload the page to try again.</p>`;
+});
+}
+</script>
+</body>
+</html>
