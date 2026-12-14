@@ -318,7 +318,7 @@ function renderSheet() {
       ${p.related.length ? `<div><h3>Works well with</h3><ul>${p.related.map(r => { const m = findRelated(r); const rest = r.split(" - ").slice(1).join(" - "); return `<li>${m ? `<button class="rel" data-id="${esc(m.id)}">${esc(m.title)}</button>` : esc(r.split(" - ")[0].replace(/`/g, ""))}${rest ? ": " + esc(rest.replace(/^For /, "for ")) : ""}</li>`; }).join("")}</ul></div>` : ""}
       ${p.tags.length ? `<div><h3>Tags</h3><div class="tags">${p.tags.map(t => `<button class="tag" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div></div>` : ""}
     </div>
-    ${p.mine ? `<p class="src">You added this prompt. It is saved in this browser only.</p>` : p.source ? `<p class="src">From <a href="${esc(p.source.url)}">${esc(p.source.name)}</a>${p.source.by ? `, by ${esc(p.source.by)}` : ""}. ${esc(p.source.license || "Public domain (CC0)")}, adapted with fill-in blanks.</p>` : `<p class="src">See worked example input and output in the <a href="${REPO + encodeURI(p.path)}">full ${esc(p.path)} file on GitHub</a>.</p>`}`;
+    ${p.mine ? `<p class="src">You added this prompt. It is saved in this browser only.</p>` : p.original ? `<p class="src">Written for this library.</p>` : p.source ? `<p class="src">From <a href="${esc(p.source.url)}">${esc(p.source.name)}</a>${p.source.by ? `, by ${esc(p.source.by)}` : ""}. ${esc(p.source.license || "Public domain (CC0)")}, adapted with fill-in blanks.</p>` : `<p class="src">See worked example input and output in the <a href="${REPO + encodeURI(p.path)}">full ${esc(p.path)} file on GitHub</a>.</p>`}`;
   update();
 }
 
