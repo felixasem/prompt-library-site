@@ -1,6 +1,6 @@
 # Prompt Library
 
-A searchable library of 927 AI prompts with fill-in blanks. Pick a prompt, fill in the blanks, and copy it.
+A searchable library of 2,977 AI prompts with fill-in blanks. Pick a prompt, fill in the blanks, and copy it.
 
 It is a static site: `index.html` loads `prompts.json`. Open `index.html` through any web server to run it locally.
 
